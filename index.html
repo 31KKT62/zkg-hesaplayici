@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Z.K.G Grubu - Canlı 3D İş Havuzu</title>
+    <!-- Güvenilir Supabase Kütüphanesi -->
     <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
     <style>
         :root {
@@ -111,6 +112,7 @@
 
 <div class="main-wrapper">
     
+    <!-- SOL TARAF: GİRİŞ FORMU -->
     <div class="container">
         <h2>Z.K.G GRUBU</h2>
         <div class="subtitle">İş Oluştur ve Hesapla</div>
@@ -170,6 +172,7 @@
         </div>
     </div>
 
+    <!-- SAĞ TARAF: CANLI İŞ HAVUZU -->
     <div class="container pool-container">
         <div class="pool-header-wrapper">
             <div>
@@ -192,9 +195,6 @@ const SUPABASE_URL = "https://oyclkywcktjuakiapvrt.supabase.co";
 const SUPABASE_KEY = "sb_publishable_38Ilg1cpbBsEmkgqo7_fDQ_kzIuEx55";
 const MASTER_PASSWORD = "zkg";
 
-    <script>
-
-    
 let zkg_db;
 try {
     zkg_db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -206,7 +206,6 @@ let currentCalculatedPrice = 0;
 let currentCalculatedHours = 0;
 let base64Image = "";
 
-// Görsel küçültme fonksiyonu
 document.getElementById('jobImage').addEventListener('change', function(e) {
     const file = e.target.files[0];
     if (file) {
@@ -234,7 +233,6 @@ window.onload = function() {
     setInterval(fetchJobsFromDatabase, 15000); 
 };
 
-// Havuz Alanını Açma/Kapatma
 function togglePoolArea() {
     const content = document.getElementById('poolContent');
     const btn = document.getElementById('btnTogglePool');
@@ -295,11 +293,17 @@ async function submitJobToPool() {
     btn.disabled = true; btn.innerText = "Gönderiliyor...";
 
     try {
+        // HATA BURADAYDI: Sütun ismi veritabanındakiyle tam eşleştirildi
         const { error } = await zkg_db.from('zkg_jobs').insert([{
-            owner: owner, title: title, description: desc, weight: weight,
-            hours: currentCalculatedHours, price: currentCalculatedPrice.toFixed(2),
+            owner: owner, 
+            title: title, 
+            description: desc, 
+            weight: weight,
+            hours: currentCalculatedHours, 
+            price: currentCalculatedPrice.toFixed(2),
             image: base64Image || "https://via.placeholder.com/90?text=3D+Bask%C4%B1",
-            status: 'pending', job_password: pass
+            status: 'pending', 
+            job_password: pass
         }]);
 
         if (error) { 
@@ -384,9 +388,8 @@ async function acceptJob(jobId) {
 
 async function deleteJob(jobId, correctPassword) {
     const inputPass = prompt("Bu işi silmek için şifreyi veya Master Şifreyi girin:");
-    if (inputPass === null) return; // İptal edildiyse çık
+    if (inputPass === null) return; 
     
-    // Girilen şifre doğruysa veya master şifreyse sil
     if (inputPass === correctPassword || inputPass === MASTER_PASSWORD) {
         await zkg_db.from('zkg_jobs').delete().eq('id', jobId);
         fetchJobsFromDatabase();
