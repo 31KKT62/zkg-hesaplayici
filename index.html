@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Z.K.G Grubu - 3D Baskı Paslaşma Hesaplayıcı</title>
+    <style>
+        :root {
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+            --primary: #2c3e50;
+            --accent: #e67e22;
+            --text: #333;
+            --border: #ddd;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            background-color: var(--card-bg);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 480px;
+        }
+
+        h2 {
+            text-align: center;
+            color: var(--primary);
+            margin-top: 0;
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #7f8c8d;
+            font-size: 14px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid var(--bg-color);
+            padding-bottom: 15px;
+            font-weight: 600;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            font-size: 14px;
+            color: #555;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus {
+            border-color: var(--accent);
+            outline: none;
+        }
+
+        /* Saat seçici için özel stil (büyük ekranlarda daha rahat kullanım sağlar) */
+        input[type="time"] {
+            font-family: inherit;
+            cursor: pointer;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background-color: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            background-color: #d35400;
+        }
+
+        .result-box {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #fdf2e9;
+            border-left: 5px solid var(--accent);
+            border-radius: 4px;
+            display: none;
+        }
+
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 15px;
+        }
+
+        .result-item.total {
+            font-weight: bold;
+            font-size: 18px;
+            color: var(--primary);
+            border-top: 1px solid #e5e7e9;
+            padding-top: 8px;
+            margin-bottom: 0;
+        }
+
+        .info-notes {
+            margin-top: 25px;
+            padding-top: 15px;
+            border-top: 1px dashed #bdc3c7;
+            font-size: 11px;
+            color: #7f8c8d;
+            line-height: 1.5;
+        }
+
+        .info-notes ul {
+            margin: 5px 0 0 0;
+            padding-left: 15px;
+        }
+
+        .round-alert {
+            font-size: 12px;
+            color: #c0392b;
+            margin-top: 8px;
+            font-style: italic;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Z.K.G GRUBU</h2>
+    <div class="subtitle">3D Baskı Yardımlaşma ve Paslaşma Hesaplayıcı</div>
+    
+    <div class="form-group">
+        <label for="filamentPrice">Filament Kilo Fiyatı (TL):</label>
+        <input type="number" id="filamentPrice" value="600" step="any">
+    </div>
+
+    <div class="form-group">
+        <label for="weight">Ürün Ağırlığı (Gram):</label>
+        <input type="number" id="weight" placeholder="Örn: 150" step="any">
+    </div>
+
+    <div class="form-group">
+        <label for="printTime">Baskı Süresi (SAAT:DAKİKA):</label>
+        <input type="time" id="printTime" value="01:00">
+    </div>
+
+    <div class="form-group">
+        <label for="hourlyCost">Saatlik Makine Maliyeti (TL):</label>
+        <input type="number" id="hourlyCost" value="15" step="any">
+    </div>
+
+    <div class="form-group">
+        <label for="profitRate">Grup Kâr Oranı (%):</label>
+        <input type="number" id="profitRate" value="10" step="any">
+    </div>
+
+    <button onclick="calculateZKG()">Maliyeti Hesapla</button>
+
+    <div class="result-box" id="resultBox">
+        <div class="result-item">
+            <span>Filament Maliyeti:</span>
+            <span id="resFilament">0.00 TL</span>
+        </div>
+        <div class="result-item">
+            <span>Gerçek Süre:</span>
+            <span id="resRealTime">00:00</span>
+        </div>
+        <div class="result-item">
+            <span>Hesaba Katılan Süre:</span>
+            <span id="resCalculatedHours">0 sa</span>
+        </div>
+        <div class="result-item">
+            <span>Zaman Maliyeti:</span>
+            <span id="resTimeCost">0.00 TL</span>
+        </div>
+        <div class="result-item">
+            <span>Ham Maliyet Toplamı:</span>
+            <span id="resRawTotal">0.00 TL</span>
+        </div>
+        <div class="result-item">
+            <span>Eklenen Kâr Payı:</span>
+            <span id="resProfit">0.00 TL</span>
+        </div>
+        <div class="result-item total">
+            <span>Arkadaşa Ödenecek:</span>
+            <span id="resFinalTotal">0.00 TL</span>
+        </div>
+        <div class="round-alert" id="roundAlert"></div>
+    </div>
+
+    <div class="info-notes">
+        <strong>Z.K.G Grubu Hesaplama Yöntem Notları:</strong>
+        <ul>
+            <li><strong>Filament Hesabı:</strong> (Filament Kilo Fiyatı / 1000) × Ürün Gramajı formülüyle net tüketim hesaplanır.</li>
+            <li><strong>1 Saatten Az Baskılar:</strong> Süre ne olursa olsun direkt 1 saat (60 dk) kabul edilerek ücretlendirilir.</li>
+            <li><strong>1 Saati Aşan Baskılarda Yuvarlama (15 Dk Kuralı):</strong> 
+                <ul>
+                    <li>Artan dakika 15 dk ve altındaysa mevcut saate aşağı yuvarlanır (Örn: 02:12 süresi 2 saat sayılır).</li>
+                    <li>Artan dakika 15 dk'yı geçerse bir üst saate yukarı yuvarlanır (Örn: 02:16 süresi 3 saat sayılır).</li>
+                </ul>
+            </li>
+            <li><strong>Toplam Tutar:</strong> Ham maliyetlerin üzerine belirlenen grup kâr oranı eklenerek nihai dostane fiyat çıkarılır.</li>
+        </ul>
+    </div>
+</div>
+
+<script>
+function calculateZKG() {
+    // Inputları Çek
+    const filamentPrice = parseFloat(document.getElementById('filamentPrice').value) || 0;
+    const weight = parseFloat(document.getElementById('weight').value) || 0;
+    const timeVal = document.getElementById('printTime').value || "00:00";
+    const hourlyCost = parseFloat(document.getElementById('hourlyCost').value) || 0;
+    const profitRate = parseFloat(document.getElementById('profitRate').value) || 0;
+
+    // Saat ve Dakika Ayrımı
+    const timeParts = timeVal.split(":");
+    const hours = parseInt(timeParts[0]) || 0;
+    const minutes = parseInt(timeParts[1]) || 0;
+
+    // 1. Filament Maliyeti
+    const filamentCostPerGram = filamentPrice / 1000;
+    const totalFilamentCost = weight * filamentCostPerGram;
+
+    // 2. Zaman Yuvarlama Mantığı
+    let finalChargeHours = 0;
+    let alertText = "";
+
+    if (hours === 0 && minutes > 0) {
+        // 1 saatten az baskı kuralı
+        finalChargeHours = 1;
+        alertText = "* Baskı 1 saatin altında olduğu için 1 saate tamamlandı.";
+    } else if (hours >= 1) {
+        // 1 saati geçen baskı kuralı
+        if (minutes <= 15) {
+            finalChargeHours = hours; // Aşağı yuvarla
+            if(minutes > 0) {
+                alertText = "* Dakika 15 ve altında olduğu için aşağıya (" + hours + " saate) yuvarlandı.";
+            }
+        } else {
+            finalChargeHours = hours + 1; // Yukarı yuvarla
+            alertText = "* Dakika 15'i geçtiği için yukarıya (" + (hours + 1) + " saate) yuvarlandı.";
+        }
+    } else {
+        // 00:00 durumu
+        finalChargeHours = 0;
+    }
+
+    const totalTimeCost = finalChargeHours * hourlyCost;
+
+    // 3. Toplam ve Kâr Hesaplama
+    const rawTotal = totalFilamentCost + totalTimeCost;
+    const profitAmount = rawTotal * (profitRate / 100);
+    const finalTotal = rawTotal + profitAmount;
+
+    // Sonuçları Yazdır
+    document.getElementById('resFilament').innerText = totalFilamentCost.toFixed(2) + " TL";
+    document.getElementById('resRealTime').innerText = hours.toString().padStart(2, '0') + ":" + minutes.toString().padStart(2, '0');
+    document.getElementById('resCalculatedHours').innerText = finalChargeHours + " saat";
+    document.getElementById('resTimeCost').innerText = totalTimeCost.toFixed(2) + " TL";
+    document.getElementById('resRawTotal').innerText = rawTotal.toFixed(2) + " TL";
+    document.getElementById('resProfit').innerText = profitAmount.toFixed(2) + " TL";
+    document.getElementById('resFinalTotal').innerText = finalTotal.toFixed(2) + " TL";
+    
+    document.getElementById('roundAlert').innerText = alertText;
+
+    // Kutuyu Göster
+    document.getElementById('resultBox').style.display = 'block';
+}
+</script>
+
+</body>
+</html>
