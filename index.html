@@ -53,6 +53,25 @@
         .pool-container { flex: 1.5; }
         h2 { text-align: center; color: var(--primary); margin: 0 0 5px 0; }
         .subtitle { text-align: center; color: #7f8c8d; font-size: 14px; margin-bottom: 20px; border-bottom: 2px solid var(--bg-color); padding-bottom: 15px; font-weight: 600; }
+        
+        .pool-header-wrapper {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--bg-color);
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+        .pool-header-wrapper h2 { margin: 0; text-align: left; }
+        
+        .toggle-btn {
+            background-color: var(--primary);
+            padding: 6px 12px;
+            font-size: 13px;
+            width: auto;
+            margin: 0;
+        }
+
         .form-group { margin-bottom: 12px; }
         label { display: block; margin-bottom: 5px; font-weight: 600; font-size: 13px; color: #555; }
         input, textarea { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 6px; box-sizing: border-box; font-size: 15px; }
@@ -112,6 +131,10 @@
             <label for="jobImage">İşin Görseli:</label>
             <input type="file" id="jobImage" accept="image/*">
         </div>
+        <div class="form-group">
+            <label for="jobPassword">İş Silme Şifresi (Sadece sizin silebilmeniz için):</label>
+            <input type="password" id="jobPassword" placeholder="Şifreniz (Tek karakter bile olur)">
+        </div>
 
         <hr style="border: 0; border-top: 1px solid var(--border); margin: 15px 0;">
 
@@ -148,9 +171,17 @@
     </div>
 
     <div class="container pool-container">
-        <h2>Z.K.G CANLI İŞ HAVUZU</h2>
-        <div class="subtitle" id="poolStats">Bağlanılıyor...</div>
-        <div id="jobList" class="loading-text">Veriler tabandan çekiliyor...</div>
+        <div class="pool-header-wrapper">
+            <div>
+                <h2>Z.K.G CANLI İŞ HAVUZU</h2>
+                <div style="color: #7f8c8d; font-size: 13px; font-weight: 600;" id="poolStats">Yükleniyor...</div>
+            </div>
+            <button class="toggle-btn" id="btnTogglePool" onclick="togglePoolArea()">Gizle</button>
+        </div>
+        
+        <div id="poolContent">
+            <div id="jobList" class="loading-text">Veriler tabandan çekiliyor...</div>
+        </div>
     </div>
 
 </div>
@@ -159,11 +190,14 @@
 // --- SUPABASE BAĞLANTI AYARLARI ---
 const SUPABASE_URL = "https://oyclkywcktjuakiapvrt.supabase.co"; 
 const SUPABASE_KEY = "sb_publishable_38Ilg1cpbBsEmkgqo7_fDQ_kzIuEx55";
+const MASTER_PASSWORD = "zkg";
 
-// İsim çakışmasını engellemek için 'zkg_db' olarak değiştirdik
+    <script>
+
+    
 let zkg_db;
 try {
-    zkg_db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    zkg_db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 } catch(e) {
     console.error("Supabase başlatılamadı:", e);
 }
@@ -197,8 +231,21 @@ document.getElementById('jobImage').addEventListener('change', function(e) {
 
 window.onload = function() {
     fetchJobsFromDatabase();
-    setInterval(fetchJobsFromDatabase, 15000); // 15 saniyede bir canlı yenileme
+    setInterval(fetchJobsFromDatabase, 15000); 
 };
+
+// Havuz Alanını Açma/Kapatma
+function togglePoolArea() {
+    const content = document.getElementById('poolContent');
+    const btn = document.getElementById('btnTogglePool');
+    if (content.style.display === "none") {
+        content.style.display = "block";
+        btn.innerText = "Gizle";
+    } else {
+        content.style.display = "none";
+        btn.innerText = "Göster / Aç";
+    }
+}
 
 function calculateAndPreview() {
     const filamentPrice = parseFloat(document.getElementById('filamentPrice').value) || 0;
@@ -213,7 +260,6 @@ function calculateAndPreview() {
 
     const totalFilamentCost = weight * (filamentPrice / 1000);
     
-    // Yuvarlama kuralları uygulaması
     let finalChargeHours = 0;
     if (hours === 0 && minutes > 0) {
         finalChargeHours = 1;
@@ -232,7 +278,7 @@ function calculateAndPreview() {
     document.getElementById('resFinalTotal').innerText = currentCalculatedPrice.toFixed(2) + " TL";
 
     document.getElementById('resultBox').style.display = 'block';
-    document.getElementById('btnSubmitJob').style.display = 'block'; // Butonu görünür yap
+    document.getElementById('btnSubmitJob').style.display = 'block'; 
 }
 
 async function submitJobToPool() {
@@ -240,8 +286,10 @@ async function submitJobToPool() {
     const title = document.getElementById('jobTitle').value.trim();
     const desc = document.getElementById('jobDesc').value.trim();
     const weight = document.getElementById('weight').value || 0;
+    const pass = document.getElementById('jobPassword').value.trim();
 
     if (!owner || !title) { return alert("Lütfen adınızı ve iş tanımını yazın!"); }
+    if (!pass) { return alert("Lütfen bu iş için bir silme şifresi belirleyin!"); }
 
     const btn = document.getElementById('btnSubmitJob');
     btn.disabled = true; btn.innerText = "Gönderiliyor...";
@@ -251,7 +299,7 @@ async function submitJobToPool() {
             owner: owner, title: title, description: desc, weight: weight,
             hours: currentCalculatedHours, price: currentCalculatedPrice.toFixed(2),
             image: base64Image || "https://via.placeholder.com/90?text=3D+Bask%C4%B1",
-            status: 'pending'
+            status: 'pending', job_password: pass
         }]);
 
         if (error) { 
@@ -261,6 +309,7 @@ async function submitJobToPool() {
             document.getElementById('jobDesc').value = "";
             document.getElementById('weight').value = "";
             document.getElementById('jobImage').value = "";
+            document.getElementById('jobPassword').value = "";
             base64Image = "";
             document.getElementById('resultBox').style.display = 'none';
             btn.style.display = 'none';
@@ -279,7 +328,7 @@ async function fetchJobsFromDatabase() {
         const { data: jobs, error } = await zkg_db.from('zkg_jobs').select('*').order('id', { ascending: false });
         
         if (error) { 
-            jobListDiv.innerHTML = `<p style='color:red; text-align:center;'>Veritabanı Hatası: ${error.message}<br>Lütfen Supabase SQL editöründen tabloyu oluşturduğunuzdan emin olun.</p>`;
+            jobListDiv.innerHTML = `<p style='color:red; text-align:center;'>Veritabanı Hatası: ${error.message}</p>`;
             return; 
         }
 
@@ -316,7 +365,7 @@ async function fetchJobsFromDatabase() {
                         ${statusAction}
                     </div>
                 </div>
-                <button class="btn-delete" onclick="deleteJob(${job.id})">Sil</button>
+                <button class="btn-delete" onclick="deleteJob(${job.id}, '${job.job_password}')">Sil</button>
             `;
             jobListDiv.appendChild(card);
         });
@@ -333,10 +382,16 @@ async function acceptJob(jobId) {
     fetchJobsFromDatabase();
 }
 
-async function deleteJob(jobId) {
-    if(confirm("Bu işi havuzdan silmek istediğinize emin misiniz?")) {
+async function deleteJob(jobId, correctPassword) {
+    const inputPass = prompt("Bu işi silmek için şifreyi veya Master Şifreyi girin:");
+    if (inputPass === null) return; // İptal edildiyse çık
+    
+    // Girilen şifre doğruysa veya master şifreyse sil
+    if (inputPass === correctPassword || inputPass === MASTER_PASSWORD) {
         await zkg_db.from('zkg_jobs').delete().eq('id', jobId);
         fetchJobsFromDatabase();
+    } else {
+        alert("Hatalı şifre! Silme işlemi iptal edildi.");
     }
 }
 </script>
