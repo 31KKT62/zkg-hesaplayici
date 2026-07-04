@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+    <!DOCTYPE html>
 <html lang="tr">
 <head>
     <meta charset="UTF-8">
@@ -160,9 +160,10 @@
 const SUPABASE_URL = "https://oyclkywcktjuakiapvrt.supabase.co"; 
 const SUPABASE_KEY = "sb_publishable_38Ilg1cpbBsEmkgqo7_fDQ_kzIuEx55";
 
-let supabase;
+// İsim çakışmasını engellemek için 'zkg_db' olarak değiştirdik
+let zkg_db;
 try {
-    supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    zkg_db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 } catch(e) {
     console.error("Supabase başlatılamadı:", e);
 }
@@ -196,7 +197,7 @@ document.getElementById('jobImage').addEventListener('change', function(e) {
 
 window.onload = function() {
     fetchJobsFromDatabase();
-    setInterval(fetchJobsFromDatabase, 15000); // 15 saniyede bir canlı tazeleme
+    setInterval(fetchJobsFromDatabase, 15000); // 15 saniyede bir canlı yenileme
 };
 
 function calculateAndPreview() {
@@ -231,7 +232,7 @@ function calculateAndPreview() {
     document.getElementById('resFinalTotal').innerText = currentCalculatedPrice.toFixed(2) + " TL";
 
     document.getElementById('resultBox').style.display = 'block';
-    document.getElementById('btnSubmitJob').style.display = 'block'; // İş Paylaş butonu görünür oluyor
+    document.getElementById('btnSubmitJob').style.display = 'block'; // Butonu görünür yap
 }
 
 async function submitJobToPool() {
@@ -246,7 +247,7 @@ async function submitJobToPool() {
     btn.disabled = true; btn.innerText = "Gönderiliyor...";
 
     try {
-        const { error } = await supabase.from('zkg_jobs').insert([{
+        const { error } = await zkg_db.from('zkg_jobs').insert([{
             owner: owner, title: title, description: desc, weight: weight,
             hours: currentCalculatedHours, price: currentCalculatedPrice.toFixed(2),
             image: base64Image || "https://via.placeholder.com/90?text=3D+Bask%C4%B1",
@@ -273,8 +274,9 @@ async function submitJobToPool() {
 
 async function fetchJobsFromDatabase() {
     const jobListDiv = document.getElementById('jobList');
+    if (!zkg_db) return;
     try {
-        const { data: jobs, error } = await supabase.from('zkg_jobs').select('*').order('id', { ascending: false });
+        const { data: jobs, error } = await zkg_db.from('zkg_jobs').select('*').order('id', { ascending: false });
         
         if (error) { 
             jobListDiv.innerHTML = `<p style='color:red; text-align:center;'>Veritabanı Hatası: ${error.message}<br>Lütfen Supabase SQL editöründen tabloyu oluşturduğunuzdan emin olun.</p>`;
@@ -327,13 +329,13 @@ async function fetchJobsFromDatabase() {
 async function acceptJob(jobId) {
     const user = prompt("Bu işi üstlenen arkadaşın adı:");
     if (!user || user.trim() === "") return;
-    await supabase.from('zkg_jobs').update({ status: 'accepted', accepted_by: user.trim() }).eq('id', jobId);
+    await zkg_db.from('zkg_jobs').update({ status: 'accepted', accepted_by: user.trim() }).eq('id', jobId);
     fetchJobsFromDatabase();
 }
 
 async function deleteJob(jobId) {
     if(confirm("Bu işi havuzdan silmek istediğinize emin misiniz?")) {
-        await supabase.from('zkg_jobs').delete().eq('id', jobId);
+        await zkg_db.from('zkg_jobs').delete().eq('id', jobId);
         fetchJobsFromDatabase();
     }
 }
