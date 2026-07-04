@@ -3,13 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Z.K.G Grubu - 3D Baskı Paslaşma Hesaplayıcı</title>
+    <title>Z.K.G Grubu - Canlı 3D İş Havuzu</title>
+    <!-- Supabase CDN Bağlantısı -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         :root {
             --bg-color: #f4f7f6;
             --card-bg: #ffffff;
             --primary: #2c3e50;
             --accent: #e67e22;
+            --success: #27ae60;
             --text: #333;
             --border: #ddd;
         }
@@ -21,9 +24,21 @@
             margin: 0;
             padding: 20px;
             display: flex;
-            justify-content: center;
+            flex-direction: column;
             align-items: center;
             min-height: 100vh;
+        }
+
+        .main-wrapper {
+            display: flex;
+            gap: 20px;
+            width: 100%;
+            max-width: 1100px;
+            align-items: flex-start;
+        }
+
+        @media (max-width: 850px) {
+            .main-wrapper { flex-direction: column; }
         }
 
         .container {
@@ -31,271 +46,275 @@
             padding: 30px;
             border-radius: 12px;
             box-shadow: 0 8px 24px rgba(0,0,0,0.1);
-            width: 100%;
-            max-width: 480px;
-        }
-
-        h2 {
-            text-align: center;
-            color: var(--primary);
-            margin-top: 0;
-            margin-bottom: 5px;
-        }
-
-        .subtitle {
-            text-align: center;
-            color: #7f8c8d;
-            font-size: 14px;
-            margin-bottom: 20px;
-            border-bottom: 2px solid var(--bg-color);
-            padding-bottom: 15px;
-            font-weight: 600;
-        }
-
-        .form-group {
-            margin-bottom: 15px;
-        }
-
-        label {
-            display: block;
-            margin-bottom: 5px;
-            font-weight: 600;
-            font-size: 14px;
-            color: #555;
-        }
-
-        input {
-            width: 100%;
-            padding: 12px;
-            border: 1px solid var(--border);
-            border-radius: 6px;
+            flex: 1;
             box-sizing: border-box;
-            font-size: 16px;
-            transition: border-color 0.3s;
-        }
-
-        input:focus {
-            border-color: var(--accent);
-            outline: none;
-        }
-
-        /* Saat seçici için özel stil (büyük ekranlarda daha rahat kullanım sağlar) */
-        input[type="time"] {
-            font-family: inherit;
-            cursor: pointer;
-        }
-
-        button {
             width: 100%;
-            padding: 14px;
-            background-color: var(--accent);
-            color: white;
-            border: none;
-            border-radius: 6px;
-            font-size: 16px;
-            font-weight: bold;
-            cursor: pointer;
-            transition: background-color 0.3s;
-            margin-top: 10px;
         }
 
-        button:hover {
-            background-color: #d35400;
-        }
+        .pool-container { flex: 1.5; }
+        h2 { text-align: center; color: var(--primary); margin: 0 0 5px 0; }
+        .subtitle { text-align: center; color: #7f8c8d; font-size: 14px; margin-bottom: 20px; border-bottom: 2px solid var(--bg-color); padding-bottom: 15px; font-weight: 600; }
+        .form-group { margin-bottom: 12px; }
+        label { display: block; margin-bottom: 5px; font-weight: 600; font-size: 13px; color: #555; }
+        input, textarea { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 6px; box-sizing: border-box; font-size: 15px; }
+        input:focus, textarea:focus { border-color: var(--accent); outline: none; }
+        textarea { resize: vertical; height: 60px; }
+        
+        button { width: 100%; padding: 12px; background-color: var(--accent); color: white; border: none; border-radius: 6px; font-size: 15px; font-weight: bold; cursor: pointer; margin-top: 5px; }
+        button:hover { background-color: #d35400; }
+        button:disabled { background-color: #ccc; cursor: not-allowed; }
 
-        .result-box {
-            margin-top: 20px;
-            padding: 15px;
-            background-color: #fdf2e9;
-            border-left: 5px solid var(--accent);
-            border-radius: 4px;
-            display: none;
-        }
+        .result-box { margin-top: 15px; padding: 12px; background-color: #fdf2e9; border-left: 5px solid var(--accent); border-radius: 4px; display: none; }
+        .result-item { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 14px; }
+        .result-item.total { font-weight: bold; font-size: 16px; color: var(--primary); border-top: 1px solid #e5e7e9; padding-top: 6px; }
 
-        .result-item {
-            display: flex;
-            justify-content: space-between;
-            margin-bottom: 8px;
-            font-size: 15px;
-        }
+        .job-card { background: white; border: 1px solid var(--border); border-radius: 8px; padding: 15px; margin-bottom: 15px; display: flex; gap: 15px; position: relative; }
+        .job-card.accepted { border-left: 6px solid var(--success); background-color: #f4faf6; }
+        .job-card.pending { border-left: 6px solid var(--accent); }
+        .job-img { width: 90px; height: 90px; object-fit: cover; border-radius: 6px; background-color: #eee; border: 1px solid #ddd; }
+        .job-details { flex: 1; }
+        .job-title { font-size: 16px; font-weight: bold; color: var(--primary); margin-bottom: 5px; }
+        .job-meta { font-size: 12px; color: #666; margin-bottom: 8px; line-height: 1.4; }
+        .job-desc { font-size: 13px; color: #444; background: rgba(0,0,0,0.02); padding: 6px; border-radius: 4px; margin-bottom: 8px; }
+        
+        .status-badge { display: inline-block; padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: bold; color: white; }
+        .status-badge.pending { background-color: var(--accent); }
+        .status-badge.accepted { background-color: var(--success); }
 
-        .result-item.total {
-            font-weight: bold;
-            font-size: 18px;
-            color: var(--primary);
-            border-top: 1px solid #e5e7e9;
-            padding-top: 8px;
-            margin-bottom: 0;
-        }
-
-        .info-notes {
-            margin-top: 25px;
-            padding-top: 15px;
-            border-top: 1px dashed #bdc3c7;
-            font-size: 11px;
-            color: #7f8c8d;
-            line-height: 1.5;
-        }
-
-        .info-notes ul {
-            margin: 5px 0 0 0;
-            padding-left: 15px;
-        }
-
-        .round-alert {
-            font-size: 12px;
-            color: #c0392b;
-            margin-top: 8px;
-            font-style: italic;
-            font-weight: bold;
-        }
+        .btn-accept { background-color: var(--success); padding: 6px 12px; font-size: 13px; width: auto; margin-top: 0; }
+        .btn-accept:hover { background-color: #1e8449; }
+        .btn-delete { background-color: #c0392b; padding: 4px 8px; font-size: 11px; width: auto; position: absolute; right: 15px; top: 15px; margin: 0; }
+        
+        .loading-text { text-align: center; color: #7f8c8d; font-style: italic; }
+        .info-notes { margin-top: 15px; font-size: 11px; color: #7f8c8d; line-height: 1.4; }
     </style>
 </head>
 <body>
 
-<div class="container">
-    <h2>Z.K.G GRUBU</h2>
-    <div class="subtitle">3D Baskı Yardımlaşma ve Paslaşma Hesaplayıcı</div>
+<div class="main-wrapper">
     
-    <div class="form-group">
-        <label for="filamentPrice">Filament Kilo Fiyatı (TL):</label>
-        <input type="number" id="filamentPrice" value="600" step="any">
+    <!-- SOL TARAF: GİRİŞ FORMU -->
+    <div class="container">
+        <h2>Z.K.G GRUBU</h2>
+        <div class="subtitle">İş Oluştur ve Hesapla</div>
+        
+        <div class="form-group">
+            <label for="ownerName">İşi Havuza Atan Arkadaş:</label>
+            <input type="text" id="ownerName" placeholder="Adınız">
+        </div>
+        <div class="form-group">
+            <label for="jobTitle">İşin / Tanımı Adı:</label>
+            <input type="text" id="jobTitle" placeholder="Örn: Dişli Çark Baskısı">
+        </div>
+        <div class="form-group">
+            <label for="jobDesc">İş Açıklaması / Notlar:</label>
+            <textarea id="jobDesc" placeholder="Varsa özel istekler, malzeme türü vb."></textarea>
+        </div>
+        <div class="form-group">
+            <label for="jobImage">İşin Görseli:</label>
+            <input type="file" id="jobImage" accept="image/*">
+        </div>
+
+        <hr style="border: 0; border-top: 1px solid var(--border); margin: 15px 0;">
+
+        <div class="form-group">
+            <label for="filamentPrice">Filament Kilo Fiyatı (TL):</label>
+            <input type="number" id="filamentPrice" value="600">
+        </div>
+        <div class="form-group">
+            <label for="weight">Ürün Ağırlığı (Gram):</label>
+            <input type="number" id="weight" placeholder="Örn: 150">
+        </div>
+        <div class="form-group">
+            <label for="printTime">Baskı Süresi (SAAT:DAKİKA):</label>
+            <input type="time" id="printTime" value="01:00">
+        </div>
+        <div class="form-group">
+            <label for="hourlyCost">Saatlik Makine Maliyeti (TL):</label>
+            <input type="number" id="hourlyCost" value="15">
+        </div>
+        <div class="form-group">
+            <label for="profitRate">Grup Kâr Oranı (%):</label>
+            <input type="number" id="profitRate" value="10">
+        </div>
+
+        <button onclick="calculateAndPreview()">Önce Hesapla</button>
+        <button id="btnSubmitJob" onclick="submitJobToPool()" style="background-color: #2980b9; display:none; margin-top: 10px;">Havuzda Canlı Paylaş</button>
+
+        <div class="result-box" id="resultBox">
+            <div class="result-item"><span>Filament Maliyeti:</span><span id="resFilament">0.00 TL</span></div>
+            <div class="result-item"><span>Hesaba Katılan Süre:</span><span id="resCalculatedHours">0 sa</span></div>
+            <div class="result-item"><span>Zaman Maliyeti:</span><span id="resTimeCost">0.00 TL</span></div>
+            <div class="result-item total"><span>Arkadaşa Ödenecek:</span><span id="resFinalTotal">0.00 TL</span></div>
+        </div>
     </div>
 
-    <div class="form-group">
-        <label for="weight">Ürün Ağırlığı (Gram):</label>
-        <input type="number" id="weight" placeholder="Örn: 150" step="any">
+    <!-- SAĞ TARAF: CANLI İŞ HAVUZU -->
+    <div class="container pool-container">
+        <h2>Z.K.G CANLI İŞ HAVUZU</h2>
+        <div class="subtitle" id="poolStats">Yükleniyor...</div>
+        <div id="jobList" class="loading-text">Veriler tabandan çekiliyor...</div>
     </div>
 
-    <div class="form-group">
-        <label for="printTime">Baskı Süresi (SAAT:DAKİKA):</label>
-        <input type="time" id="printTime" value="01:00">
-    </div>
-
-    <div class="form-group">
-        <label for="hourlyCost">Saatlik Makine Maliyeti (TL):</label>
-        <input type="number" id="hourlyCost" value="15" step="any">
-    </div>
-
-    <div class="form-group">
-        <label for="profitRate">Grup Kâr Oranı (%):</label>
-        <input type="number" id="profitRate" value="10" step="any">
-    </div>
-
-    <button onclick="calculateZKG()">Maliyeti Hesapla</button>
-
-    <div class="result-box" id="resultBox">
-        <div class="result-item">
-            <span>Filament Maliyeti:</span>
-            <span id="resFilament">0.00 TL</span>
-        </div>
-        <div class="result-item">
-            <span>Gerçek Süre:</span>
-            <span id="resRealTime">00:00</span>
-        </div>
-        <div class="result-item">
-            <span>Hesaba Katılan Süre:</span>
-            <span id="resCalculatedHours">0 sa</span>
-        </div>
-        <div class="result-item">
-            <span>Zaman Maliyeti:</span>
-            <span id="resTimeCost">0.00 TL</span>
-        </div>
-        <div class="result-item">
-            <span>Ham Maliyet Toplamı:</span>
-            <span id="resRawTotal">0.00 TL</span>
-        </div>
-        <div class="result-item">
-            <span>Eklenen Kâr Payı:</span>
-            <span id="resProfit">0.00 TL</span>
-        </div>
-        <div class="result-item total">
-            <span>Arkadaşa Ödenecek:</span>
-            <span id="resFinalTotal">0.00 TL</span>
-        </div>
-        <div class="round-alert" id="roundAlert"></div>
-    </div>
-
-    <div class="info-notes">
-        <strong>Z.K.G Grubu Hesaplama Yöntem Notları:</strong>
-        <ul>
-            <li><strong>Filament Hesabı:</strong> (Filament Kilo Fiyatı / 1000) × Ürün Gramajı formülüyle net tüketim hesaplanır.</li>
-            <li><strong>1 Saatten Az Baskılar:</strong> Süre ne olursa olsun direkt 1 saat (60 dk) kabul edilerek ücretlendirilir.</li>
-            <li><strong>1 Saati Aşan Baskılarda Yuvarlama (15 Dk Kuralı):</strong> 
-                <ul>
-                    <li>Artan dakika 15 dk ve altındaysa mevcut saate aşağı yuvarlanır (Örn: 02:12 süresi 2 saat sayılır).</li>
-                    <li>Artan dakika 15 dk'yı geçerse bir üst saate yukarı yuvarlanır (Örn: 02:16 süresi 3 saat sayılır).</li>
-                </ul>
-            </li>
-            <li><strong>Toplam Tutar:</strong> Ham maliyetlerin üzerine belirlenen grup kâr oranı eklenerek nihai dostane fiyat çıkarılır.</li>
-        </ul>
-    </div>
 </div>
 
 <script>
-function calculateZKG() {
-    // Inputları Çek
+// --- SUPABASE BAĞLANTI AYARLARI ---
+const SUPABASE_URL = "KENDI_SUPABASE_URL_ADRESINIZ"; 
+const SUPABASE_KEY = "KENDI_SUPABASE_ANON_KEY_ADRESINIZ";
+const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let currentCalculatedPrice = 0;
+let currentCalculatedHours = 0;
+let base64Image = "";
+
+// Resmi Base64 formatına küçülterek çevir (Veritabanı limiti için optimize edildi)
+document.getElementById('jobImage').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = function(event) {
+            const img = new Image();
+            img.src = event.target.result;
+            img.onload = function() {
+                const canvas = document.createElement('canvas');
+                const MAX_WIDTH = 300; 
+                const scaleSize = MAX_WIDTH / img.width;
+                canvas.width = MAX_WIDTH;
+                canvas.height = img.height * scaleSize;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                base64Image = canvas.toDataURL('image/jpeg', 0.7); // Kalite %70
+            }
+        };
+        reader.readAsDataURL(file);
+    }
+});
+
+window.onload = function() {
+    fetchJobsFromDatabase();
+    // Her 30 saniyede bir sayfayı otomatik yenile (Canlı takip için)
+    setInterval(fetchJobsFromDatabase, 30000);
+};
+
+function calculateAndPreview() {
     const filamentPrice = parseFloat(document.getElementById('filamentPrice').value) || 0;
     const weight = parseFloat(document.getElementById('weight').value) || 0;
     const timeVal = document.getElementById('printTime').value || "00:00";
     const hourlyCost = parseFloat(document.getElementById('hourlyCost').value) || 0;
     const profitRate = parseFloat(document.getElementById('profitRate').value) || 0;
 
-    // Saat ve Dakika Ayrımı
     const timeParts = timeVal.split(":");
     const hours = parseInt(timeParts[0]) || 0;
     const minutes = parseInt(timeParts[1]) || 0;
 
-    // 1. Filament Maliyeti
-    const filamentCostPerGram = filamentPrice / 1000;
-    const totalFilamentCost = weight * filamentCostPerGram;
-
-    // 2. Zaman Yuvarlama Mantığı
-    let finalChargeHours = 0;
-    let alertText = "";
-
-    if (hours === 0 && minutes > 0) {
-        // 1 saatten az baskı kuralı
-        finalChargeHours = 1;
-        alertText = "* Baskı 1 saatin altında olduğu için 1 saate tamamlandı.";
-    } else if (hours >= 1) {
-        // 1 saati geçen baskı kuralı
-        if (minutes <= 15) {
-            finalChargeHours = hours; // Aşağı yuvarla
-            if(minutes > 0) {
-                alertText = "* Dakika 15 ve altında olduğu için aşağıya (" + hours + " saate) yuvarlandı.";
-            }
-        } else {
-            finalChargeHours = hours + 1; // Yukarı yuvarla
-            alertText = "* Dakika 15'i geçtiği için yukarıya (" + (hours + 1) + " saate) yuvarlandı.";
-        }
-    } else {
-        // 00:00 durumu
-        finalChargeHours = 0;
-    }
+    const totalFilamentCost = weight * (filamentPrice / 1000);
+    let finalChargeHours = (hours === 0 && minutes > 0) ? 1 : (hours >= 1 && minutes > 15 ? hours + 1 : hours);
 
     const totalTimeCost = finalChargeHours * hourlyCost;
-
-    // 3. Toplam ve Kâr Hesaplama
     const rawTotal = totalFilamentCost + totalTimeCost;
-    const profitAmount = rawTotal * (profitRate / 100);
-    const finalTotal = rawTotal + profitAmount;
+    currentCalculatedPrice = rawTotal + (rawTotal * (profitRate / 100));
+    currentCalculatedHours = finalChargeHours;
 
-    // Sonuçları Yazdır
     document.getElementById('resFilament').innerText = totalFilamentCost.toFixed(2) + " TL";
-    document.getElementById('resRealTime').innerText = hours.toString().padStart(2, '0') + ":" + minutes.toString().padStart(2, '0');
     document.getElementById('resCalculatedHours').innerText = finalChargeHours + " saat";
     document.getElementById('resTimeCost').innerText = totalTimeCost.toFixed(2) + " TL";
-    document.getElementById('resRawTotal').innerText = rawTotal.toFixed(2) + " TL";
-    document.getElementById('resProfit').innerText = profitAmount.toFixed(2) + " TL";
-    document.getElementById('resFinalTotal').innerText = finalTotal.toFixed(2) + " TL";
-    
-    document.getElementById('roundAlert').innerText = alertText;
+    document.getElementById('resFinalTotal').innerText = currentCalculatedPrice.toFixed(2) + " TL";
 
-    // Kutuyu Göster
     document.getElementById('resultBox').style.display = 'block';
+    document.getElementById('btnSubmitJob').style.display = 'block';
+}
+
+async function submitJobToPool() {
+    const owner = document.getElementById('ownerName').value.trim();
+    const title = document.getElementById('jobTitle').value.trim();
+    const desc = document.getElementById('jobDesc').value.trim();
+    const weight = document.getElementById('weight').value || 0;
+
+    if (!owner || !title) { return alert("Lütfen adınızı ve iş tanımını yazın!"); }
+
+    const btn = document.getElementById('btnSubmitJob');
+    btn.disabled = true; btn.innerText = "Gönderiliyor...";
+
+    const { error } = await supabase.from('zkg_jobs').insert([{
+        owner: owner, title: title, description: desc, weight: weight,
+        hours: currentCalculatedHours, price: currentCalculatedPrice.toFixed(2),
+        image: base64Image || "https://via.placeholder.com/90?text=3D+Bask%C4%B1",
+        status: 'pending'
+    }]);
+
+    if (error) { alert("Hata oluştu: " + error.message); } else {
+        document.getElementById('jobTitle').value = "";
+        document.getElementById('jobDesc').value = "";
+        document.getElementById('weight').value = "";
+        document.getElementById('jobImage').value = "";
+        base64Image = "";
+        document.getElementById('resultBox').style.display = 'none';
+        btn.style.display = 'none';
+        fetchJobsFromDatabase();
+    }
+    btn.disabled = false; btn.innerText = "Havuzda Canlı Paylaş";
+}
+
+async function fetchJobsFromDatabase() {
+    const { data: jobs, error } = await supabase.from('zkg_jobs').select('*').order('id', { ascending: false });
+    if (error) { return; }
+
+    const jobListDiv = document.getElementById('jobList');
+    jobListDiv.innerHTML = "";
+    let pendingCount = 0, acceptedCount = 0;
+
+    if(!jobs || jobs.length === 0) {
+        jobListDiv.innerHTML = "<p style='text-align:center; color:#95a5a6;'>Havuzda henüz iş bulunmuyor.</p>";
+        document.getElementById('poolStats').innerText = "Açık İşler: 0 | Kabul Edilenler: 0";
+        return;
+    }
+
+    jobs.forEach(job => {
+        job.status === 'pending' ? pendingCount++ : acceptedCount++;
+        const card = document.createElement('div');
+        card.className = `job-card ${job.status}`;
+        
+        const statusAction = job.status === 'pending' 
+            ? `<button class="btn-accept" onclick="acceptJob(${job.id})">İşi Kabul Et</button>`
+            : `<div style="color:var(--success); font-weight:bold; font-size:13px;">✓ Yapan: ${job.accepted_by}</div>`;
+
+        card.innerHTML = `
+            <img src="${job.image}" class="job-img">
+            <div class="job-details">
+                <div class="job-title">${job.title}</div>
+                <div class="job-meta">
+                    <strong>Paslayan:</strong> ${job.owner} <br>
+                    <strong>Ölçüler:</strong> ${job.weight}g | ~${job.hours} Sa Ücreti <br>
+                    <strong>Grup Fiyatı:</strong> <span style="font-size:14px; color:var(--accent); font-weight:bold;">${job.price} TL</span>
+                </div>
+                ${job.description ? `<div class="job-desc">${job.description}</div>` : ''}
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-top:5px;">
+                    <span class="status-badge ${job.status}">${job.status === 'pending' ? 'Açıkta Bekliyor' : 'Kabul Edildi'}</span>
+                    ${statusAction}
+                </div>
+            </div>
+            <button class="btn-delete" onclick="deleteJob(${job.id})">Sil</button>
+        `;
+        jobListDiv.appendChild(card);
+    });
+    document.getElementById('poolStats').innerText = `Açık İşler: ${pendingCount} | Kabul Edilenler: ${acceptedCount}`;
+}
+
+async function acceptJob(jobId) {
+    const user = prompt("Bu işi üstlenen arkadaşın adı:");
+    if (!user || user.trim() === "") return;
+
+    await supabase.from('zkg_jobs').update({ status: 'accepted', accepted_by: user.trim() }).eq('id', jobId);
+    fetchJobsFromDatabase();
+}
+
+async function deleteJob(jobId) {
+    if(confirm("Bu işi buluttan silmek istediğinize emin misiniz?")) {
+        await supabase.from('zkg_jobs').delete().eq('id', jobId);
+        fetchJobsFromDatabase();
+    }
 }
 </script>
-
 </body>
 </html>
